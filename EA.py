@@ -76,10 +76,11 @@ def symExp_to_funcEval(symExp, df):
     func=lambdify(list_vars,symExp,'numpy')
     func_eval=func(*[df[var] for var in list_vars_str])
     func_eval_integrate=np.trapezoid(func_eval,df['t'])
+    func_eval_integrate_mean=func_eval_integrate/(df['t'].iloc[-1]-df['t'].iloc[0])
     func_eval_integrate_abs=np.trapezoid(np.abs(func_eval),df['t'])
     func_eval_integrate_cumulative=integrate.cumulative_trapezoid(func_eval,x=df['t'],initial=0)
 
-    return func_eval,func_eval_integrate,func_eval_integrate_abs,func_eval_integrate_cumulative
+    return func_eval,func_eval_integrate,func_eval_integrate_mean,func_eval_integrate_abs,func_eval_integrate_cumulative
 
 def calc_energy(P_comp_expr_dict,result_csv,csv_file_name=None):
     """
@@ -113,11 +114,11 @@ def calc_energy(P_comp_expr_dict,result_csv,csv_file_name=None):
     df_activity_comp=pd.DataFrame(columns=P_comp_expr_dict.keys())
     df_power_comp['t']=df_result_csv['t']
     df_activity_comp['t']=df_result_csv['t']
-    df_activity=pd.DataFrame(columns=['Component','Energy','Activity'])
+    df_activity=pd.DataFrame(columns=['Component','Energy','Activity','meanPower'])
     for comp in P_comp_expr_dict:
         P_comp_expr=P_comp_expr_dict[comp]
-        df_power_comp[comp],E_comp_val,A_comp_val,df_activity_comp[comp]=symExp_to_funcEval(P_comp_expr,df_result_csv)
-        df_activity.loc[len(df_activity)]=[comp,E_comp_val,A_comp_val]  
+        df_power_comp[comp],E_comp_val,meanP_comp_val,A_comp_val,df_activity_comp[comp]=symExp_to_funcEval(P_comp_expr,df_result_csv)
+        df_activity.loc[len(df_activity)]=[comp,E_comp_val,A_comp_val,meanP_comp_val]  
     df_power_comp.to_csv(csv_file_power_comp,index=False)
     df_activity_comp.to_csv(csv_file_activity_comp,index=False)
     df_activity.to_csv(csv_path/(csv_file_name+'_summary.csv'),index=False)
